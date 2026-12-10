@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Polskie Radio Online</title>
+<meta name="theme-color" content="#c8102e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #eef0f3; --panel: #ffffff; --ink: #1b2430; --muted: #5d6877; --line: #d5dae1;
+    --red: #c8102e; --red-dark: #9d0c23; --focus: #1b64d6; --ok: #1f9d55;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161b22; --panel: #1f262f; --ink: #eef1f5; --muted: #9aa6b5; --line: #313a46;
+            --red: #ee3a55; --red-dark: #ff6a80; --focus: #6ea4ff; --ok: #3ccf7a; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg); color: var(--ink);
+    display: grid; grid-template-columns: minmax(320px, 400px) 1fr; overflow: hidden;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  aside { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .top { padding: 16px 16px 10px; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .flag { width: 28px; height: 20px; border: 1px solid var(--line); background: linear-gradient(#fff 50%, var(--red) 50%); border-radius: 2px; flex: none; }
+  h1 { font-size: 20px; margin: 0; font-weight: 600; flex: 1; }
+  #install { border: 1px solid var(--red); color: var(--red); background: transparent; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+  #install:hover { background: var(--red); color: #fff; }
+  .controls { display: grid; gap: 8px; }
+  input[type=search], select { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+  .tabs { display: flex; gap: 6px; }
+  .tab { flex: 1; padding: 7px 8px; border: 1px solid var(--line); background: transparent; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  .tab[aria-pressed=true] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); cursor: pointer; }
+  .check input { accent-color: var(--red); width: 16px; height: 16px; }
+  .count { color: var(--muted); font-size: 13px; padding: 8px 16px 0; min-height: 28px; }
+  .progress { height: 3px; background: var(--line); margin: 6px 16px 0; border-radius: 2px; overflow: hidden; }
+  .progress > i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .3s; }
+
+  ul#list { list-style: none; margin: 0; padding: 6px 8px 12px; overflow-y: auto; flex: 1; }
+  li.row { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; padding: 7px 10px; border-radius: 10px; cursor: pointer; border-left: 4px solid transparent; }
+  li.row:hover { background: var(--bg); }
+  li.row[aria-current=true] { background: var(--bg); border-left-color: var(--red); }
+
+  /* Kafelek logo: prawdziwe logo albo kolorowy kafelek z inicjałami */
+  .logo { width: 52px; height: 52px; border-radius: 10px; flex: none; overflow: hidden; display: grid; place-items: center;
+          border: 1px solid var(--line); background: #fff; position: relative; }
+  .logo img { width: 100%; height: 100%; object-fit: contain; padding: 4px; display: block; }
+  .logo.tile { border: 0; color: #fff; font-weight: 700; font-size: 19px; letter-spacing: .5px; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .logo.big { width: 132px; height: 132px; border-radius: 18px; font-size: 48px; }
+  .logo.big img { padding: 10px; }
+  .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+  .ok-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+  .fav { border: 0; background: transparent; cursor: pointer; font-size: 20px; line-height: 1; color: var(--muted); padding: 6px; border-radius: 6px; }
+  .fav[aria-pressed=true] { color: var(--red); }
+
+  main { display: flex; flex-direction: column; justify-content: center; padding: 5vw; min-width: 0; overflow-y: auto; }
+  .now { max-width: 780px; }
+  .nowhead { display: flex; align-items: center; gap: 26px; margin-bottom: 8px; }
+  .status { color: var(--muted); font-size: 15px; min-height: 22px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+  .playing .dot { background: var(--red); animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.5); opacity: .55; } }
+  @media (prefers-reduced-motion: reduce) { .playing .dot { animation: none; } .progress > i { transition: none; } }
+  h2#title { font-size: clamp(32px, 5.4vw, 64px); line-height: 1.04; margin: 10px 0 10px; font-weight: 700; letter-spacing: -.5px; overflow-wrap: anywhere; }
+  #sub { color: var(--muted); font-size: 17px; margin: 0 0 28px; min-height: 26px; }
+  .bar { height: 6px; background: var(--red); width: 72px; border-radius: 3px; margin-bottom: 28px; }
+  .transport { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+  #play { width: 76px; height: 76px; border-radius: 50%; border: 0; cursor: pointer; background: var(--red); color: #fff; font-size: 30px; display: grid; place-items: center; }
+  #play:hover { background: var(--red-dark); }
+  #play:disabled { opacity: .4; cursor: default; }
+  .step { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-size: 18px; }
+  .vol { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+  input[type=range] { accent-color: var(--red); width: 150px; }
+  .hint { margin-top: 36px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .hint a { color: inherit; }
+  .empty { padding: 26px 16px; color: var(--muted); line-height: 1.5; }
+  .empty button { margin-top: 10px; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+  #pwaHelp { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 14px; line-height: 1.55; max-width: 560px; }
+  .sr { position: absolute; left: -9999px; }
+
+  @media (max-width: 800px) {
+    body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; overflow: auto; height: auto; }
+    html, body { height: auto; }
+    aside { max-height: 62vh; order: 2; }
+    main { order: 1; padding: 22px; }
+    .nowhead { gap: 16px; }
+    .logo.big { width: 88px; height: 88px; font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="top">
+    <div class="brand">
+      <div class="flag" aria-hidden="true"></div>
+      <h1>Polskie Radio Online</h1>
+      <button id="install" type="button" title="Zainstaluj jako aplikację">Zainstaluj</button>
+    </div>
+    <div class="controls">
+      <label class="sr" for="q">Szukaj stacji</label>
+      <input id="q" type="search" placeholder="Szukaj stacji…" autocomplete="off">
+      <label class="sr" for="genre">Gatunek</label>
+      <select id="genre"><option value="">Wszystkie gatunki</option></select>
+      <div class="tabs">
+        <button class="tab" id="tabAll" aria-pressed="true">Wszystkie</button>
+        <button class="tab" id="tabFav" aria-pressed="false">Ulubione</button>
+      </div>
+      <label class="check"><input type="checkbox" id="onlyOk" checked> Tylko stacje, które działają (sprawdzone)</label>
+    </div>
+  </div>
+  <div class="count" id="count" aria-live="polite"></div>
+  <div class="progress" aria-hidden="true"><i id="progBar"></i></div>
+  <ul id="list"></ul>
+</aside>
+
+<main>
+  <div class="now" id="now">
+    <div class="nowhead">
+      <div id="bigLogo"></div>
+      <div class="status"><span class="dot"></span><span id="status">Wybierz stację z listy</span></div>
+    </div>
+    <h2 id="title">Polskie radio</h2>
+    <p id="sub">Tylko stacje z Polski.</p>
+    <div class="bar"></div>
+    <div class="transport">
+      <button class="step" id="prev" title="Poprzednia stacja" aria-label="Poprzednia stacja">⏮</button>
+      <button id="play" disabled aria-label="Odtwarzaj">▶</button>
+      <button class="step" id="next" title="Następna stacja" aria-label="Następna stacja">⏭</button>
+      <label class="vol">Głośność <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+    </div>
+    <div id="pwaHelp" hidden></div>
+    <p class="hint">Stacje pochodzą z <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">radio-browser.info</a>. Aplikacja sama sprawdza, które strumienie faktycznie grają, i ukrywa resztę.<br>
+      Skróty: spacja – odtwarzaj/pauza, ↑ ↓ – głośność, ← → – poprzednia/następna stacja.</p>
+  </div>
+</main>
+
+<audio id="audio" preload="none"></audio>
+
+<script>
+(function () {
+  "use strict";
+
+  var FALLBACK_SERVERS = [
+    "https://de1.api.radio-browser.info",
+    "https://nl1.api.radio-browser.info",
+    "https://at1.api.radio-browser.info"
+  ];
+  var IS_HTTPS = location.protocol === "https:";
+  // Na stronie https przeglądarka blokuje strumienie http, więc w trybie PWA pobieramy tylko https
+  var QUERY = "/json/stations/search?countrycode=PL&hidebroken=true&order=votes&reverse=true&limit=600" + (IS_HTTPS ? "&is_https=true" : "");
+
+  var HEALTH_TTL = 6 * 3600 * 1000;   // wynik sprawdzenia ważny 6 godzin
+  var PROBE_TIMEOUT = 9000;
+  var PROBE_PARALLEL = 5;
+  var MAX_PROBE = 400;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var audio = $("audio"), list = $("list");
+  var stations = [], visible = [], current = null, showFav = false;
+  var favs, health;
+
+  function load(key, def) { try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
+  function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+  favs = load("pl-radio-favs", {});
+  health = load("pl-radio-health", {});
+  audio.volume = load("pl-radio-vol", 0.8);
+  $("vol").value = audio.volume;
+
+  function setStatus(text, playing) { $("status").textContent = text; $("now").classList.toggle("playing", !!playing); }
+
+  /* ---------- Loga: prawdziwe albo kolorowy kafelek z inicjałami ---------- */
+  function hash(str) { var h = 0; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return Math.abs(h); }
+  function initials(name) {
+    var w = name.replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(function (x) { return x && !/^(radio|fm|online|stream)$/i.test(x); });
+    if (!w.length) w = name.split(/\s+/).filter(Boolean);
+    var s = w.length > 1 ? w[0][0] + w[1][0] : (w[0] || "?").slice(0, 2);
+    return s.toUpperCase();
+  }
+  function tileLogo(s, big) {
+    var d = document.createElement("div");
+    var h = hash(s.name) % 360;
+    d.className = "logo tile" + (big ? " big" : "");
+    d.style.background = "linear-gradient(135deg, hsl(" + h + ",58%,42%), hsl(" + ((h + 40) % 360) + ",62%,32%))";
+    d.textContent = initials(s.name);
+    d.setAttribute("aria-hidden", "true");
+    return d;
+  }
+  function makeLogo(s, big) {
+    if (!s.logo || (IS_HTTPS && /^http:/i.test(s.logo))) return tileLogo(s, big);
+    var d = document.createElement("div");
+    d.className = "logo" + (big ? " big" : "");
+    var img = new Image();
+    img.alt = ""; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+    if (!big) img.loading = "lazy";
+    img.onload = function () { if (img.naturalWidth < 24 || img.naturalHeight < 24) d.replaceWith(tileLogo(s, big)); };
+    img.onerror = function () { d.replaceWith(tileLogo(s, big)); };
+    img.src = s.logo;
+    d.appendChild(img);
+    d.setAttribute("aria-hidden", "true");
+    return d;
+  }
+
+  /* ---------- Pobieranie listy z radio-browser.info ---------- */
+  async function getServers() {
+    var servers = [];
+    try {
+      var r = await fetch("https://all.api.radio-browser.info/json/servers");
+      var j = await r.json();
+      servers = j.map(function (x) { return "https://" + x.name; });
+    } catch (e) {}
+    FALLBACK_SERVERS.forEach(function (u) { if (servers.indexOf(u) < 0) servers.push(u); });
+    return servers.sort(function () { return Math.random() - 0.5; });
+  }
+  async function fetchStations() {
+    var servers = await getServers();
+    for (var i = 0; i < servers.length; i++) {
+      try {
+        var ctrl = new AbortController();
+        var t = setTimeout(function () { ctrl.abort(); }, 10000);
+        var res = await fetch(servers[i] + QUERY, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (!res.ok) throw new Error(res.status);
+        var data = await res.json();
+        save("pl-radio-stations", { t: Date.now(), data: data });
+        return data;
+      } catch (e) {}
+    }
+    var cached = load("pl-radio-stations", null);   // tryb offline: ostatnia pobrana lista
+    return cached ? cached.data : null;
+  }
+  function clean(data) {
+    var seen = {};
+    return data.filter(function (s) {
+      var url = s.url_resolved || s.url;
+      if (!url || s.hls === 1 || /\.m3u8?(\?|$)/i.test(url)) return false;
+      if (IS_HTTPS && !/^https:/i.test(url)) return false;
+      var key = (s.name || "").trim().toLowerCase();
+      if (!key || seen[key]) return false;
+      seen[key] = true;
+      return true;
+    }).map(function (s) {
+      return {
+        id: s.stationuuid, name: s.name.trim(), url: s.url_resolved || s.url, logo: s.favicon || "",
+        tags: (s.tags || "").split(",").map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean),
+        codec: s.codec || "", bitrate: s.bitrate || 0, city: s.state || ""
+      };
+    });
+  }
+
+  /* ---------- Sprawdzanie, które strumienie naprawdę grają ---------- */
+  function isOk(s) { var h = health[s.id]; return h && h.ok && Date.now() - h.t < HEALTH_TTL * 4; }
+  function isDead(s) { var h = health[s.id]; return h && !h.ok && Date.now() - h.t < HEALTH_TTL; }
+  function mark(s, ok) { health[s.id] = { ok: ok, t: Date.now() }; saveHealthSoon(); }
+  var hsTimer = null;
+  function saveHealthSoon() { clearTimeout(hsTimer); hsTimer = setTimeout(function () { save("pl-radio-health", health); }, 800); }
+
+  function probe(url) {
+    return new Promise(function (resolve) {
+      var a = new Audio(), done = false;
+      a.preload = "auto"; a.muted = true;
+      function fin(ok) {
+        if (done) return; done = true; clearTimeout(t);
+        a.onerror = a.oncanplay = null;
+        try { a.pause(); a.removeAttribute("src"); a.load(); } catch (e) {}
+        resolve(ok);
+      }
+      var t = setTimeout(function () { fin(false); }, PROBE_TIMEOUT);
+      a.oncanplay = function () { fin(true); };
+      a.onerror = function () { fin(false); };
+      a.src = url;
+      a.load();
+    });
+  }
+
+  var checkTotal = 0, checkDone = 0, checking = false;
+  async function runChecks() {
+    if (checking) return;
+    var queue = stations.slice(0, MAX_PROBE).filter(function (s) { return !isOk(s) && !isDead(s); });
+    checkTotal = queue.length; checkDone = 0;
+    if (!queue.length) { updateProgress(); return; }
+    checking = true;
+    async function worker() {
+      while (queue.length) {
+        var s = queue.shift();
+        mark(s, await probe(s.url));
+        checkDone++;
+        updateProgress();
+        renderSoon();
+      }
+    }
+    var workers = [];
+    for (var i = 0; i < PROBE_PARALLEL; i++) workers.push(worker());
+    await Promise.all(workers);
+    checking = false;
+    save("pl-radio-health", health);
+    updateProgress();
+    render();
+  }
+  function updateProgress() {
+    var okCount = stations.filter(isOk).length;
+    $("progBar").style.width = checkTotal ? Math.round(checkDone / checkTotal * 100) + "%" : "100%";
+    var base = visible.length + " stacji";
+    $("count").textContent = (checking ? "Sprawdzam strumienie: " + checkDone + "/" + checkTotal + " · " : "") + "działa: " + okCount + " · widocznych: " + visible.length;
+  }
+
+  /* ---------- Lista ---------- */
+  function buildGenres() {
+    var counts = {};
+    stations.forEach(function (s) { s.tags.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+    Object.keys(counts).filter(function (t) { return counts[t] >= 3; })
+      .sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 40)
+      .forEach(function (t) {
+        var o = document.createElement("option");
+        o.value = t; o.textContent = t + " (" + counts[t] + ")";
+        $("genre").appendChild(o);
+      });
+  }
+
+  var rTimer = null;
+  function renderSoon() { if (rTimer) return; rTimer = setTimeout(function () { rTimer = null; render(); }, 500); }
+
+  function render() {
+    var q = $("q").value.trim().toLowerCase(), g = $("genre").value, onlyOk = $("onlyOk").checked;
+    visible = stations.filter(function (s) {
+      if (showFav && !favs[s.id]) return false;
+      if (onlyOk && !isOk(s)) return false;
+      if (!onlyOk && isDead(s)) return false;
+      if (g && s.tags.indexOf(g) < 0) return false;
+      if (q && (s.name + " " + s.tags.join(" ") + " " + s.city).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    updateProgress();
+    var scroll = list.scrollTop;
+    list.innerHTML = "";
+    if (!visible.length) {
+      var li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = checking ? "Sprawdzam, które stacje grają… Pierwsze pojawią się za chwilę."
+        : showFav ? "Nie masz jeszcze ulubionych. Kliknij ♡ przy stacji, żeby ją dodać."
+        : "Brak stacji pasujących do wyszukiwania.";
+      list.appendChild(li);
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    visible.forEach(function (s) {
+      var li = document.createElement("li");
+      li.className = "row"; li.tabIndex = 0; li.dataset.id = s.id;
+      if (current && current.id === s.id) li.setAttribute("aria-current", "true");
+
+      var txt = document.createElement("div"); txt.style.minWidth = "0";
+      var n = document.createElement("div"); n.className = "name"; n.textContent = s.name;
+      var m = document.createElement("div"); m.className = "meta";
+      if (isOk(s)) { var dot = document.createElement("span"); dot.className = "ok-dot"; dot.title = "Sprawdzone – działa"; m.appendChild(dot); }
+      var mt = document.createElement("span");
+      mt.textContent = [s.tags.slice(0, 2).join(", "), s.bitrate ? s.bitrate + " kb/s" : ""].filter(Boolean).join(" · ");
+      m.appendChild(mt);
+      txt.appendChild(n); txt.appendChild(m);
+
+      var fav = document.createElement("button");
+      fav.className = "fav"; fav.type = "button";
+      fav.setAttribute("aria-pressed", favs[s.id] ? "true" : "false");
+      fav.setAttribute("aria-label", "Ulubione: " + s.name);
+      fav.textContent = favs[s.id] ? "♥" : "♡";
+      fav.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (favs[s.id]) delete favs[s.id]; else favs[s.id] = 1;
+        save("pl-radio-favs", favs); render();
+      });
+
+      li.appendChild(makeLogo(s, false)); li.appendChild(txt); li.appendChild(fav);
+      li.addEventListener("click", function () { play(s); });
+      li.addEventListener("keydown", function (e) { if (e.key === "Enter") play(s); });
+      frag.appendChild(li);
+    });
+    list.appendChild(frag);
+    list.scrollTop = scroll;
+  }
+
+  /* ---------- Odtwarzanie ---------- */
+  function showCurrent(s, sub) {
+    $("title").textContent = s.name;
+    $("sub").textContent = sub || [s.tags.slice(0, 3).join(", "), s.city, s.codec ? s.codec.toUpperCase() : ""].filter(Boolean).join(" · ");
+    var bl = $("bigLogo"); bl.innerHTML = ""; bl.appendChild(makeLogo(s, true));
+    $("play").disabled = false;
+    document.title = s.name + " · Polskie Radio Online";
+    if ("mediaSession" in navigator) {
+      var art = (s.logo && (!IS_HTTPS || /^https:/i.test(s.logo))) ? [{ src: s.logo }] : [{ src: "icons/icon-512.png", sizes: "512x512", type: "image/png" }];
+      try { navigator.mediaSession.metadata = new MediaMetadata({ title: s.name, artist: "Polskie Radio Online", artwork: art }); } catch (e) {}
+    }
+  }
+  function play(s) {
+    current = s;
+    save("pl-radio-last", s.id);
+    showCurrent(s);
+    setStatus("Łączę…");
+    audio.src = s.url;
+    audio.play().catch(function () {});
+    highlight();
+  }
+  function highlight() {
+    Array.prototype.forEach.call(list.children, function (li) {
+      if (current && li.dataset && li.dataset.id === current.id) { li.setAttribute("aria-current", "true"); li.scrollIntoView({ block: "nearest" }); }
+      else if (li.removeAttribute) li.removeAttribute("aria-current");
+    });
+  }
+  function step(dir) {
+    if (!visible.length) return;
+    var i = current ? visible.findIndex(function (s) { return s.id === current.id; }) : -1;
+    i = (i + dir + visible.length) % visible.length;
+    play(visible[i]);
+  }
+  function toggle() {
+    if (!current) return;
+    if (audio.paused) { audio.src = current.url; setStatus("Łączę…"); audio.play().catch(function () {}); }
+    else { audio.pause(); audio.removeAttribute("src"); audio.load(); setStatus("Zatrzymano", false); $("play").textContent = "▶"; }
+  }
+
+  audio.addEventListener("playing", function () {
+    setStatus("Na żywo", true); $("play").textContent = "⏸"; $("play").setAttribute("aria-label", "Pauza");
+    if (current) { mark(current, true); }
+  });
+  audio.addEventListener("waiting", function () { setStatus("Buforuję…"); });
+  audio.addEventListener("pause", function () { $("play").textContent = "▶"; $("play").setAttribute("aria-label", "Odtwarzaj"); });
+  audio.addEventListener("error", function () {
+    if (!audio.getAttribute("src") || !current) return;
+    mark(current, false);
+    setStatus("Ta stacja nie odpowiada – ukryłem ją. Przeskakuję do następnej…", false);
+    $("play").textContent = "▶";
+    var failed = current.id;
+    setTimeout(function () {
+      if (current && current.id === failed) { render(); step(1); }
+    }, 1200);
+  });
+
+  $("play").addEventListener("click", toggle);
+  $("prev").addEventListener("click", function () { step(-1); });
+  $("next").addEventListener("click", function () { step(1); });
+  $("vol").addEventListener("input", function (e) { audio.volume = +e.target.value; save("pl-radio-vol", audio.volume); });
+  $("q").addEventListener("input", render);
+  $("genre").addEventListener("change", render);
+  $("onlyOk").addEventListener("change", render);
+  $("tabAll").addEventListener("click", function () { showFav = false; $("tabAll").setAttribute("aria-pressed", "true"); $("tabFav").setAttribute("aria-pressed", "false"); render(); });
+  $("tabFav").addEventListener("click", function () { showFav = true; $("tabFav").setAttribute("aria-pressed", "true"); $("tabAll").setAttribute("aria-pressed", "false"); render(); });
+
+  if ("mediaSession" in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler("play", toggle);
+      navigator.mediaSession.setActionHandler("pause", toggle);
+      navigator.mediaSession.setActionHandler("previoustrack", function () { step(-1); });
+      navigator.mediaSession.setActionHandler("nexttrack", function () { step(1); });
+    } catch (e) {}
+  }
+
+  document.addEventListener("keydown", function (e) {
+    var tag = (e.target.tagName || "").toLowerCase();
+    if ((tag === "input" && e.target.type === "search") || tag === "select") return;
+    if (e.key === " " && tag !== "button") { e.preventDefault(); toggle(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); audio.volume = Math.min(1, audio.volume + 0.05); $("vol").value = audio.volume; save("pl-radio-vol", audio.volume); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); audio.volume = Math.max(0, audio.volume - 0.05); $("vol").value = audio.volume; save("pl-radio-vol", audio.volume); }
+    else if (e.key === "ArrowRight" && tag !== "input") { step(1); }
+    else if (e.key === "ArrowLeft" && tag !== "input") { step(-1); }
+  });
+
+  /* ---------- Instalacja jako PWA ---------- */
+  var deferredPrompt = null;
+  var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (standalone) $("install").hidden = true;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredPrompt = e; });
+  window.addEventListener("appinstalled", function () { $("install").hidden = true; $("pwaHelp").hidden = true; deferredPrompt = null; });
+  $("install").addEventListener("click", async function () {
+    var help = $("pwaHelp");
+    if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; return; }
+    if (location.protocol === "file:") {
+      help.innerHTML = "<strong>Instalacja jako aplikacja wymaga adresu https albo localhost</strong> – z otwartego pliku nie zadziała.<br>" +
+        "Najprościej: uruchom <b>Uruchom-Serwer.bat</b> (potrzebny Python), otwórz <b>http://localhost:8765</b> w Edge lub Chrome i kliknij „Zainstaluj” jeszcze raz. " +
+        "Albo wrzuć cały folder na darmowy hosting (np. GitHub Pages, Netlify, Cloudflare Pages).";
+    } else {
+      help.innerHTML = "Przeglądarka nie zaproponowała jeszcze instalacji. W <b>Edge</b>: menu ⋯ → Aplikacje → Zainstaluj tę witrynę jako aplikację. " +
+        "W <b>Chrome</b>: ikona instalacji w pasku adresu albo menu ⋮ → Prześlij, zapisz i udostępnij → Zainstaluj. Na <b>iPhonie</b>: Udostępnij → Do ekranu początkowego.";
+    }
+    help.hidden = !help.hidden;
+  });
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+
+  /* ---------- Start ---------- */
+  async function init() {
+    setStatus("Pobieram listę polskich stacji…");
+    list.innerHTML = '<li class="empty">Pobieram listę stacji z radio-browser.info…</li>';
+    var raw = await fetchStations();
+    if (!raw) {
+      setStatus("Brak połączenia z katalogiem stacji", false);
+      list.innerHTML = '<li class="empty">Nie udało się pobrać listy stacji. Sprawdź internet i spróbuj ponownie.<br><button id="retry" type="button">Spróbuj ponownie</button></li>';
+      $("retry").addEventListener("click", init);
+      return;
+    }
+    stations = clean(raw);
+    // Stacje sprawdzone wcześniej od razu w pierwszej kolejności
+    buildGenres();
+    setStatus("Wybierz stację z listy", false);
+    render();
+    var last = load("pl-radio-last", null);
+    if (last) {
+      var s = stations.find(function (x) { return x.id === last; });
+      if (s) { current = s; showCurrent(s, "Ostatnio słuchane – naciśnij ▶"); highlight(); }
+    }
+    runChecks();
+  }
+  init();
+})();
+</script>
+</body>
+</html>
